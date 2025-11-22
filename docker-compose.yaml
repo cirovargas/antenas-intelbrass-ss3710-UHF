@@ -1,0 +1,48 @@
+services:
+  rabbitmq:
+    container_name: field_rabbitmq
+    image: rabbitmq:3.9-management-alpine
+    volumes:
+      - ./docker/data:/var/lib/rabbitmq/mnesia
+    expose:
+      - "5672"
+    ports:
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    networks:
+      - field_network
+  producer:
+    container_name: field_producer
+    image: node:20-alpine
+    command: sh -c "npm install && node app.js"
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - rabbitmq
+    networks:
+      - field_network
+    restart: unless-stopped
+  consumer:
+    container_name: field_consumer
+    image: node:20-alpine
+    command: sh -c "npm install && node consumer.js"
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      - rabbitmq
+      - producer
+    networks:
+      - field_network
+    restart: unless-stopped
+
+networks:
+  field_network:
+    driver: bridge
