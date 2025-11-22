@@ -1,0 +1,1 @@
+# antenas-intelbrass-ss3710-UHF
